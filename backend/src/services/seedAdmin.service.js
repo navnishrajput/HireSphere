@@ -1,7 +1,8 @@
 import User from '../models/User.model.js';
 
 /**
- * Ensures at least one Admin account exists (or syncs the configured ADMIN_EMAIL account).
+ * Ensures at least one Admin account exists and syncs credentials when
+ * ADMIN_EMAIL & ADMIN_PASSWORD are explicitly configured in environment variables.
  * Safe to run automatically on server startup and via `npm run seed:admin`.
  * @param {{ resetPassword?: boolean }} options
  */
@@ -10,6 +11,7 @@ export const ensureAdminSeeded = async ({ resetPassword = false } = {}) => {
   const name = (process.env.ADMIN_NAME || 'Platform Admin').trim();
   const email = (process.env.ADMIN_EMAIL || 'admin@hiresphere.io').trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD || 'ChangeMe123!';
+  const source = hasExplicitEnv ? 'env' : 'default';
 
   const existing = await User.findOne({ email }).select('+password');
 
@@ -23,20 +25,25 @@ export const ensureAdminSeeded = async ({ resetPassword = false } = {}) => {
       existing.isActive = true;
       changed = true;
     }
-    if (resetPassword) {
-      existing.password = password;
-      changed = true;
+
+    const hasValidBcryptHash = typeof existing.password === 'string' && existing.password.startsWith('$2');
+    if (resetPassword || hasExplicitEnv || !hasValidBcryptHash) {
+      const matches = hasValidBcryptHash ? await existing.comparePassword(password) : false;
+      if (!matches) {
+        existing.password = password;
+        changed = true;
+      }
     }
+
     if (changed) {
       await existing.save();
-      console.log(`[AdminSeed] Updated admin account: ${email}`);
+      console.log(`[AdminSeed] Updated admin account (${source}): ${email}`);
     } else {
-      console.log(`[AdminSeed] Admin account ready: ${email}`);
+      console.log(`[AdminSeed] Admin account ready (${source}): ${email}`);
     }
     return existing;
   }
 
-  // On automatic startup without explicit ADMIN_* env vars, only seed if no admin exists yet
   if (!hasExplicitEnv && !resetPassword) {
     const adminCount = await User.countDocuments({ role: 'admin' });
     if (adminCount > 0) {
@@ -52,6 +59,6 @@ export const ensureAdminSeeded = async ({ resetPassword = false } = {}) => {
     isActive: true,
   });
 
-  console.log(`[AdminSeed] Created admin account: ${email}`);
+  console.log(`[AdminSeed] Created admin account (${source}): ${email}`);
   return admin;
 };

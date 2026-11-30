@@ -18,6 +18,9 @@ import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js
 
 const app = express();
 
+// Trust Render / reverse-proxy X-Forwarded-For headers for express-rate-limit
+app.set('trust proxy', 1);
+
 const corsOptions = {
   origin: corsOriginValidator,
   credentials: true,
@@ -35,7 +38,15 @@ if (process.env.NODE_ENV !== 'test') {
   app.use(morgan('dev'));
 }
 
-// Health check
+// Root & Health check
+app.get('/', (_req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'HireSphere API is running',
+    data: { health: '/api/health' },
+  });
+});
+
 app.get('/api/health', (_req, res) => {
   res.status(200).json({
     success: true,

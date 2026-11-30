@@ -180,7 +180,10 @@ describe('HireSphere Backend Core & Smoke Tests', () => {
 
       const badLoginRes = await fetch(`${base}/api/auth/login`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Forwarded-For': '203.0.113.10',
+        },
         body: JSON.stringify({ email: 'not-an-email', password: '' }),
       });
       assert.equal(badLoginRes.status, 400);
