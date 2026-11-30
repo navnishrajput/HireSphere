@@ -1,5 +1,6 @@
 import { Server } from 'socket.io';
 import jwt from 'jsonwebtoken';
+import { corsOriginValidator } from './cors.js';
 
 let ioInstance = null;
 
@@ -9,13 +10,9 @@ let ioInstance = null;
  * @returns {Server}
  */
 export const initSocket = (httpServer) => {
-  const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
-    .split(',')
-    .map((o) => o.trim());
-
   ioInstance = new Server(httpServer, {
     cors: {
-      origin: allowedOrigins,
+      origin: corsOriginValidator,
       credentials: true,
     },
   });

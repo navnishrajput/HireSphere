@@ -187,6 +187,19 @@ describe('HireSphere Backend Core & Smoke Tests', () => {
       const badLoginJson = await badLoginRes.json();
       assert.equal(badLoginJson.success, false);
       assert.ok(Array.isArray(badLoginJson.errors));
+
+      const preflightRes = await fetch(`${base}/api/auth/register`, {
+        method: 'OPTIONS',
+        headers: {
+          Origin: 'https://hiresphere-frontend-beta.vercel.app',
+          'Access-Control-Request-Method': 'POST',
+        },
+      });
+      assert.equal(preflightRes.status, 204);
+      assert.equal(
+        preflightRes.headers.get('access-control-allow-origin'),
+        'https://hiresphere-frontend-beta.vercel.app'
+      );
     } finally {
       await new Promise((resolve) => server.close(resolve));
     }

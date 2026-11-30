@@ -4,6 +4,7 @@ import app from './src/app.js';
 import connectDB from './src/config/db.js';
 import { configureCloudinary } from './src/config/cloudinary.js';
 import { initSocket } from './src/config/socket.js';
+import { ensureAdminSeeded } from './src/services/seedAdmin.service.js';
 
 dotenv.config();
 
@@ -12,6 +13,7 @@ const PORT = process.env.PORT || 5000;
 const startServer = async () => {
   try {
     await connectDB();
+    await ensureAdminSeeded();
     configureCloudinary();
 
     const httpServer = http.createServer(app);

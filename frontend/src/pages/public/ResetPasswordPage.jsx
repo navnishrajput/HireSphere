@@ -41,6 +41,7 @@ export default function ResetPasswordPage() {
             type="password"
             required
             minLength={6}
+            autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="New password (min 6 chars)"
