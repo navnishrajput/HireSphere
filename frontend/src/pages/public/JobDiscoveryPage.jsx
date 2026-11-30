@@ -28,7 +28,8 @@ export default function JobDiscoveryPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { isAuthenticated, role } = useAuth();
-  const { items: jobs, pagination, savedIds, loading } = useSelector((state) => state.jobs);
+  const { items: rawJobs, pagination, savedIds, loading, error } = useSelector((state) => state.jobs);
+  const jobs = Array.isArray(rawJobs) ? rawJobs : [];
 
   const [search, setSearch] = useState('');
   const [location, setLocation] = useState('');
@@ -284,6 +285,12 @@ export default function JobDiscoveryPage() {
                 </select>
               </div>
             </div>
+
+            {error && (
+              <div className="p-4 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C]">
+                {error}
+              </div>
+            )}
 
             {loading ? (
               <div className="bg-white border border-[#E2E8F0] rounded-lg p-12 flex justify-center">

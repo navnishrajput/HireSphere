@@ -49,16 +49,17 @@ const jobSlice = createSlice({
       })
       .addCase(fetchJobs.fulfilled, (state, action) => {
         state.loading = false;
-        state.items = action.payload.items;
-        state.pagination = action.payload.pagination || state.pagination;
+        state.items = Array.isArray(action.payload?.items) ? action.payload.items : [];
+        state.pagination = action.payload?.pagination || state.pagination;
       })
       .addCase(fetchJobs.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
       })
       .addCase(fetchSavedJobs.fulfilled, (state, action) => {
-        state.savedJobs = action.payload;
-        state.savedIds = action.payload.map((s) => s.job?._id).filter(Boolean);
+        const list = Array.isArray(action.payload) ? action.payload : [];
+        state.savedJobs = list;
+        state.savedIds = list.map((s) => s?.job?._id).filter(Boolean);
       })
       .addCase(toggleSaveJob.fulfilled, (state, action) => {
         const { saved, jobId } = action.payload;

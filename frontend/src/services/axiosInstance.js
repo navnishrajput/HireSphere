@@ -19,7 +19,17 @@ axiosInstance.interceptors.request.use(
 );
 
 axiosInstance.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (
+      response.config?.responseType !== 'blob' &&
+      (typeof response.data !== 'object' || response.data === null)
+    ) {
+      return Promise.reject(
+        new Error('Unexpected non-JSON API response. Check VITE_API_BASE_URL configuration.')
+      );
+    }
+    return response;
+  },
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('hiresphere_token');

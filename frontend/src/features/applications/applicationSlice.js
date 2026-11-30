@@ -29,7 +29,7 @@ const applicationSlice = createSlice({
       })
       .addCase(fetchMyApplications.fulfilled, (state, action) => {
         state.loading = false;
-        state.myApplications = action.payload;
+        state.myApplications = Array.isArray(action.payload) ? action.payload : [];
       })
       .addCase(fetchMyApplications.rejected, (state, action) => {
         state.loading = false;

@@ -61,8 +61,8 @@ const notificationSlice = createSlice({
       })
       .addCase(fetchNotifications.fulfilled, (state, action) => {
         state.loading = false;
-        state.items = action.payload.notifications || [];
-        state.unreadCount = action.payload.unreadCount || 0;
+        state.items = Array.isArray(action.payload?.notifications) ? action.payload.notifications : [];
+        state.unreadCount = Number(action.payload?.unreadCount) || 0;
       })
       .addCase(fetchNotifications.rejected, (state) => {
         state.loading = false;

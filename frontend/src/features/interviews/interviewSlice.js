@@ -28,7 +28,7 @@ const interviewSlice = createSlice({
       })
       .addCase(fetchMyInterviews.fulfilled, (state, action) => {
         state.loading = false;
-        state.items = action.payload;
+        state.items = Array.isArray(action.payload) ? action.payload : [];
       })
       .addCase(fetchMyInterviews.rejected, (state, action) => {
         state.loading = false;
