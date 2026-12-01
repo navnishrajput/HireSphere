@@ -1,17 +1,16 @@
 import User from '../models/User.model.js';
 
 /**
- * Ensures at least one Admin account exists and syncs credentials when
- * ADMIN_EMAIL & ADMIN_PASSWORD are explicitly configured in environment variables.
+ * Ensures an Admin account exists and syncs its role/status/password when configured via env or CLI.
  * Safe to run automatically on server startup and via `npm run seed:admin`.
  * @param {{ resetPassword?: boolean }} options
  */
 export const ensureAdminSeeded = async ({ resetPassword = false } = {}) => {
-  const hasExplicitEnv = Boolean(process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD);
+  const hasEmailEnv = Boolean(process.env.ADMIN_EMAIL?.trim());
+  const hasPasswordEnv = Boolean(process.env.ADMIN_PASSWORD);
   const name = (process.env.ADMIN_NAME || 'Platform Admin').trim();
   const email = (process.env.ADMIN_EMAIL || 'admin@hiresphere.io').trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD || 'ChangeMe123!';
-  const source = hasExplicitEnv ? 'env' : 'default';
 
   const existing = await User.findOne({ email }).select('+password');
 
@@ -26,10 +25,12 @@ export const ensureAdminSeeded = async ({ resetPassword = false } = {}) => {
       changed = true;
     }
 
-    const hasValidBcryptHash = typeof existing.password === 'string' && existing.password.startsWith('$2');
-    if (resetPassword || hasExplicitEnv || !hasValidBcryptHash) {
-      const matches = hasValidBcryptHash ? await existing.comparePassword(password) : false;
-      if (!matches) {
+    const hasValidBcryptHash =
+      typeof existing.password === 'string' && existing.password.startsWith('$2');
+    const passwordMatches = hasValidBcryptHash ? await existing.comparePassword(password) : false;
+
+    if (resetPassword || hasPasswordEnv || !hasValidBcryptHash) {
+      if (!passwordMatches) {
         existing.password = password;
         changed = true;
       }
@@ -37,14 +38,18 @@ export const ensureAdminSeeded = async ({ resetPassword = false } = {}) => {
 
     if (changed) {
       await existing.save();
-      console.log(`[AdminSeed] Updated admin account (${source}): ${email}`);
+      console.log(
+        `[AdminSeed] Updated admin account: ${email} (emailEnv=${hasEmailEnv}, passwordEnv=${hasPasswordEnv})`
+      );
     } else {
-      console.log(`[AdminSeed] Admin account ready (${source}): ${email}`);
+      console.log(
+        `[AdminSeed] Admin account ready: ${email} (emailEnv=${hasEmailEnv}, passwordEnv=${hasPasswordEnv}, matchesConfiguredPassword=${passwordMatches})`
+      );
     }
     return existing;
   }
 
-  if (!hasExplicitEnv && !resetPassword) {
+  if (!hasEmailEnv && !hasPasswordEnv && !resetPassword) {
     const adminCount = await User.countDocuments({ role: 'admin' });
     if (adminCount > 0) {
       return null;
@@ -59,6 +64,8 @@ export const ensureAdminSeeded = async ({ resetPassword = false } = {}) => {
     isActive: true,
   });
 
-  console.log(`[AdminSeed] Created admin account (${source}): ${email}`);
+  console.log(
+    `[AdminSeed] Created admin account: ${email} (emailEnv=${hasEmailEnv}, passwordEnv=${hasPasswordEnv})`
+  );
   return admin;
 };
