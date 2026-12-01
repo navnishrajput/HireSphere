@@ -7,10 +7,11 @@ import User from '../models/User.model.js';
  */
 export const ensureAdminSeeded = async ({ resetPassword = false } = {}) => {
   const hasEmailEnv = Boolean(process.env.ADMIN_EMAIL?.trim());
-  const hasPasswordEnv = Boolean(process.env.ADMIN_PASSWORD);
+  const rawPasswordEnv = (process.env.ADMIN_PASSWORD || '').trim();
+  const hasPasswordEnv = Boolean(rawPasswordEnv);
   const name = (process.env.ADMIN_NAME || 'Platform Admin').trim();
   const email = (process.env.ADMIN_EMAIL || 'admin@hiresphere.io').trim().toLowerCase();
-  const password = process.env.ADMIN_PASSWORD || 'ChangeMe123!';
+  const password = rawPasswordEnv || 'ChangeMe123!';
 
   const existing = await User.findOne({ email }).select('+password');
 
@@ -39,11 +40,11 @@ export const ensureAdminSeeded = async ({ resetPassword = false } = {}) => {
     if (changed) {
       await existing.save();
       console.log(
-        `[AdminSeed] Updated admin account: ${email} (emailEnv=${hasEmailEnv}, passwordEnv=${hasPasswordEnv})`
+        `[AdminSeed] Updated admin account: ${email} (emailEnv=${hasEmailEnv}, passwordEnv=${hasPasswordEnv}, pwdLen=${password.length})`
       );
     } else {
       console.log(
-        `[AdminSeed] Admin account ready: ${email} (emailEnv=${hasEmailEnv}, passwordEnv=${hasPasswordEnv}, matchesConfiguredPassword=${passwordMatches})`
+        `[AdminSeed] Admin account ready: ${email} (emailEnv=${hasEmailEnv}, passwordEnv=${hasPasswordEnv}, pwdLen=${password.length}, matchesConfiguredPassword=${passwordMatches})`
       );
     }
     return existing;
