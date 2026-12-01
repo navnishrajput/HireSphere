@@ -1,3 +1,5 @@
+import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
 import User from '../models/User.model.js';
 
 /**
@@ -12,17 +14,21 @@ export const ensureAdminSeeded = async ({ resetPassword = false } = {}) => {
   const name = (process.env.ADMIN_NAME || 'Platform Admin').trim();
   const email = (process.env.ADMIN_EMAIL || 'admin@hiresphere.io').trim().toLowerCase();
   const password = rawPasswordEnv || 'ChangeMe123!';
+  const pwdSha8 = crypto.createHash('sha256').update(password).digest('hex').slice(0, 8);
 
+  const countWithEmail = await User.countDocuments({ email });
   const existing = await User.findOne({ email }).select('+password');
 
   if (existing) {
     let changed = false;
+    const updates = {};
+
     if (existing.role !== 'admin') {
-      existing.role = 'admin';
+      updates.role = 'admin';
       changed = true;
     }
     if (!existing.isActive) {
-      existing.isActive = true;
+      updates.isActive = true;
       changed = true;
     }
 
@@ -32,22 +38,22 @@ export const ensureAdminSeeded = async ({ resetPassword = false } = {}) => {
 
     if (resetPassword || hasPasswordEnv || !hasValidBcryptHash) {
       if (!passwordMatches) {
-        existing.password = password;
+        updates.password = await bcrypt.hash(password, 12);
         changed = true;
       }
     }
 
     if (changed) {
-      await existing.save();
-      console.log(
-        `[AdminSeed] Updated admin account: ${email} (emailEnv=${hasEmailEnv}, passwordEnv=${hasPasswordEnv}, pwdLen=${password.length})`
-      );
-    } else {
-      console.log(
-        `[AdminSeed] Admin account ready: ${email} (emailEnv=${hasEmailEnv}, passwordEnv=${hasPasswordEnv}, pwdLen=${password.length}, matchesConfiguredPassword=${passwordMatches})`
-      );
+      await User.updateMany({ email }, { $set: updates });
     }
-    return existing;
+
+    const verifiedDoc = await User.findById(existing._id).select('+password');
+    const verifyMatches = verifiedDoc ? await verifiedDoc.comparePassword(password) : false;
+
+    console.log(
+      `[AdminSeed] ${changed ? 'Updated' : 'Ready'} admin: ${email} (emailEnv=${hasEmailEnv}, passwordEnv=${hasPasswordEnv}, pwdLen=${password.length}, pwdSha8=${pwdSha8}, count=${countWithEmail}, verifyMatches=${verifyMatches})`
+    );
+    return verifiedDoc;
   }
 
   if (!hasEmailEnv && !hasPasswordEnv && !resetPassword) {
@@ -66,7 +72,7 @@ export const ensureAdminSeeded = async ({ resetPassword = false } = {}) => {
   });
 
   console.log(
-    `[AdminSeed] Created admin account: ${email} (emailEnv=${hasEmailEnv}, passwordEnv=${hasPasswordEnv})`
+    `[AdminSeed] Created admin: ${email} (emailEnv=${hasEmailEnv}, passwordEnv=${hasPasswordEnv}, pwdLen=${password.length}, pwdSha8=${pwdSha8})`
   );
   return admin;
 };
