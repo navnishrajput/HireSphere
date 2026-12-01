@@ -31,7 +31,9 @@ axiosInstance.interceptors.response.use(
     return response;
   },
   (error) => {
-    if (error.response?.status === 401) {
+    const reqUrl = error.config?.url || '';
+    const isAuthAttempt = reqUrl.includes('/auth/login') || reqUrl.includes('/auth/register');
+    if (error.response?.status === 401 && !isAuthAttempt) {
       localStorage.removeItem('hiresphere_token');
       window.dispatchEvent(new CustomEvent('hiresphere:unauthorized'));
     }
